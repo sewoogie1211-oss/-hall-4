@@ -9,15 +9,23 @@ $('title').textContent=roomName;$('hall').textContent='제 '+hall+' 전시관';d
 document.querySelector('nav a[href="?hall='+hall+'"]').setAttribute('aria-current','page');
 $('desc').textContent=hall===4?'가구가 고정된 자리와 창의 폭을 살펴보세요. 이 방에서는 누가 누구를 볼 수 있었을까요?':'조사실과 욕실 사이에는 낮은 칸막이가 있습니다. 방 안과 카메라에서 보이는 모습을 비교해 보세요.';
 const stage=$('stage'), scene=new T.Scene(), camera=new T.PerspectiveCamera(42,1,.025,80);
-scene.background=new T.Color(0xd7d5c7);
+scene.background=new T.Color(0x202623);
 let renderer;
 try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});}catch{ $('hint').textContent='3D 표시 불가 · 관찰 지점 목록을 이용하세요'; }
 const canRender=Boolean(renderer);
-const updateRoom=canRender?buildRoom(scene):()=>{};
+let updateRoom=()=>{};
+let modelReady=false;
+if(renderer){
+  buildRoom(scene).then(update=>{
+    updateRoom=update; modelReady=true; draw();
+    stage.dataset.ready='true';
+    if(!active) $('hint').textContent='드래그로 회전 · 휠로 확대 · 번호를 눌러 관찰';
+  }).catch(err=>{console.error(err);$('hint').textContent='모델을 불러오지 못했습니다. HTTP 주소와 room.glb 파일을 확인하세요.';});
+}
 if(renderer){renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;$('scene').append(renderer.domElement);}
-let angle=.67, elevation=.67, distance=9.8, active=null, yaw=0,pitch=0;
+let angle=.67, elevation=.67, distance=7.9, active=null, yaw=0,pitch=0;
 const pins=[],btns=[],vector=p=>new T.Vector3(...p);
-const target=new T.Vector3(0,.65,0), reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const target=new T.Vector3(0,1.0,0), reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const eyeTexture=renderer?new T.WebGLRenderTarget(1,1):null;
 const lensScene=new T.Scene(),lensCam=new T.OrthographicCamera(-1,1,1,-1,0,1);
 const lens=new T.ShaderMaterial({uniforms:{frame:{value:eyeTexture?.texture},aspect:{value:1}},vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`uniform sampler2D frame;uniform float aspect;varying vec2 v;
@@ -28,11 +36,21 @@ lensScene.add(new T.Mesh(new T.PlaneGeometry(2,2),lens));
 function draw(){
  if(!renderer)return;
  if(active){camera.position.copy(vector(active.eye));camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);}
- else{const d=distance*Math.max(1,1.15/camera.aspect);camera.position.set(Math.sin(angle)*Math.cos(elevation)*d,Math.sin(elevation)*d+.65,Math.cos(angle)*Math.cos(elevation)*d);camera.lookAt(target);}
+ else{const d=distance*Math.max(1,1.15/camera.aspect);camera.position.set(Math.sin(angle)*Math.cos(elevation)*d,Math.sin(elevation)*d+1.0,Math.cos(angle)*Math.cos(elevation)*d);camera.lookAt(target);}
  updateRoom(camera,!!active);camera.updateMatrixWorld();
  if(active?.view==='peep'){renderer.setRenderTarget(eyeTexture);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(lensScene,lensCam);}
  else renderer.render(scene,camera);
- if(!active)available.forEach((s,i)=>{const p=vector(s.at).project(camera);pins[i].style.left=((p.x+1)*50)+'%';pins[i].style.top=((1-p.y)*50)+'%';});
+  if(!active && modelReady){
+   const placed=[], w=stage.clientWidth, h=stage.clientHeight;
+   available.forEach((s,i)=>{
+     const p=vector(s.at).project(camera);
+     const x=T.MathUtils.clamp((p.x+1)*w/2,22,w-22);
+     const base=T.MathUtils.clamp((1-p.y)*h/2,24,h-24);
+     const offsets=[0,-40,40,-80,80,-120,120];
+     const y=offsets.map(d=>base+d).find(y=>y>20 && y<h-20 && placed.every(q=>Math.hypot(x-q.x,y-q.y)>39))??base;
+     placed.push({x,y});pins[i].style.left=x+'px';pins[i].style.top=y+'px';
+   });
+ }
 }
 function resize(){if(!renderer)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;lens.uniforms.aspect.value=w/h;eyeTexture.setSize(w,h);camera.updateProjectionMatrix();draw();}
 function ask(){if(active?.quiz){$('prompt').textContent=active.quiz;$('question').showModal();}}
@@ -48,7 +66,7 @@ function change(s){
  if(s){$('item').textContent=s.name;$('note').textContent=s.note;$('quiz').hidden=!s.quiz;
  const d=vector(s.look||s.at).sub(vector(s.eye)).normalize();yaw=Math.atan2(-d.x,-d.z);pitch=Math.asin(d.y);$('back').focus({preventScroll:true});}
  else if(previous){btns[available.indexOf(previous)]?.focus({preventScroll:true});}
- const pt=s?.eye||(hall===4?[-.3,0,.6]:[1.2,0,-1.4]);$('dot').setAttribute('cx',35+pt[0]*13);$('dot').setAttribute('cy',44+pt[2]*12);
+ const pt=s?.eye||(hall===4?[-.3,0,.6]:[1.2,0,-1.4]);$('dot').setAttribute('cx',35+pt[0]*21);$('dot').setAttribute('cy',44+pt[2]*15);
  draw();$('fade').style.opacity='0';if(s?.auto)ask();
  },reduced.matches?0:145);
 }
@@ -60,7 +78,7 @@ function rotate(dx,dy){if(active?.view)return;if(active){yaw-=dx*.008;pitch=T.Ma
 input.onpointerdown=e=>{if(!e.isPrimary)return;drag=[e.clientX,e.clientY];input.setPointerCapture(e.pointerId);};
 input.onpointermove=e=>{if(!drag||!e.isPrimary)return;rotate(e.clientX-drag[0],e.clientY-drag[1]);drag=[e.clientX,e.clientY];};
 input.onlostpointercapture=()=>drag=null;
-input.onwheel=e=>{if(active)return;e.preventDefault();distance=T.MathUtils.clamp(distance+Math.sign(e.deltaY)*.55,7.5,14);draw();};
+input.onwheel=e=>{if(active)return;e.preventDefault();distance=T.MathUtils.clamp(distance+Math.sign(e.deltaY)*.55,5.4,12);draw();};
 input.onkeydown=e=>{const a={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key];if(a){e.preventDefault();rotate(...a);}};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&active&&!$('question').open)change(null);});
 new ResizeObserver(resize).observe(stage);resize();if(hall===5){$('dot').setAttribute('cx',51);$('dot').setAttribute('cy',27);}
