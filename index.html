@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>남영동 대공분실 · 조사실 공간 기록</title><link rel="stylesheet" href="./style.css"></head>
+<body><header><span class="seal" aria-hidden="true">ㅁ</span><strong>남영동 대공분실</strong><span class="sub">가상 전시관</span><nav aria-label="전시관 선택"><a href="?hall=4">4관 거실</a><a href="?hall=5">5관 욕실</a></nav></header>
+<main><section id="stage" aria-label="조사실 3D 관람"><div id="scene" tabindex="0" aria-label="드래그 또는 방향키로 관찰"></div><div id="pins"></div><div id="map"><small>지금 내 위치</small><svg viewBox="0 0 70 88" aria-label="조사실 평면도"><path d="M8 7H62V80H43 M28 80H8Z M34 8V35H62" fill="none" stroke="currentColor" stroke-width="2"/><circle id="dot" cx="30" cy="54" r="4" fill="#ac502c"/></svg></div><span id="mode">공간 관찰</span><div id="fade"></div><p id="hint">드래그로 회전 · 번호를 눌러 관찰</p></section>
+<aside><small id="hall"></small><h1 id="title"></h1><p id="desc"></p><hr><h2 id="sectionTitle">관찰 지점</h2><div id="list"></div><div id="detail" hidden><h3 id="item"></h3><p id="note"></p><button id="quiz" hidden>팜플렛 탐구 질문</button><button id="back">↶ 공간 관찰로 되돌아가기</button></div></aside></main>
+<footer>1980년대 조사실의 교육용 재구성 <a href="https://www.kdemo.or.kr/exhibit/history.do" target="_blank" rel="noopener">도면과 기록 ↗</a></footer>
+<dialog id="question"><small>팜플렛 탐구</small><h2 id="prompt"></h2><p>공간에서 찾은 단서를 팜플렛에 기록해 보세요.</p><form method="dialog"><button>관찰 계속하기</button></form></dialog>
+<script type="module" src="./app.js"></script></body></html>
